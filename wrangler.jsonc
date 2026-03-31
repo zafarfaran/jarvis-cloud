@@ -1,0 +1,28 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "jarvis-cloud",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-03-31",
+  "assets": {
+    "directory": "dist/client",
+    "binding": "ASSETS",
+    "not_found_handling": "single-page-application"
+  },
+  "durable_objects": {
+    "bindings": [
+      {
+        "name": "JARVIS_BRAIN",
+        "class_name": "JarvisBrain"
+      }
+    ]
+  },
+  "migrations": [
+    {
+      "tag": "v1",
+      "new_classes": ["JarvisBrain"]
+    }
+  ],
+  "vars": {
+    "ELEVENLABS_AGENT_ID": ""
+  }
+}
