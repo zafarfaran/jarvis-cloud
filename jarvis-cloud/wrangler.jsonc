@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/wrangler/config-schema.json",
-  "name": "jarvis-cloud",
+  "name": "jarvis-cloud-inner",
   "main": "src/index.ts",
   "compatibility_date": "2026-03-31",
   "assets": {
@@ -19,10 +19,7 @@
   "migrations": [
     {
       "tag": "v1",
-      "new_classes": ["JarvisBrain"]
+      "new_sqlite_classes": ["JarvisBrain"]
     }
-  ],
-  "vars": {
-    "ELEVENLABS_AGENT_ID": ""
-  }
+  ]
 }

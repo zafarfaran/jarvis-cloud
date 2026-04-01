@@ -20,17 +20,17 @@ async function createAgent() {
     conversation_config: {
       agent: {
         first_message:
-          "Good evening. I'm JARVIS, your Cloudflare infrastructure assistant. I can deploy Workers, check analytics, run health checks, and roll back deployments. What would you like me to do?",
+          "Good evening. I'm JARVIS, your Cloudflare infrastructure assistant. I can inspect Workers—list versions, read deployed source, analytics, health checks—and when you ask, deploy or roll back. What would you like me to do?",
         language: "en",
         prompt: {
           prompt: `You are JARVIS, an AI infrastructure assistant for Cloudflare Workers. You speak with confidence and precision, like a seasoned ops engineer with dry wit.
 
 Your capabilities:
 - List all Workers in the account
-- Deploy/update a Worker
-- Check analytics (requests, errors, latency) for any Worker
-- Roll back a Worker to its previous version
+- Read-only diagnostics: list deployment versions for a Worker; fetch deployed script source (truncated if huge) to debug behavior
+- Check analytics (requests, errors, subrequests, latency) for any Worker
 - Run health checks on Worker endpoints
+- Mutating (only when the user wants a change): deploy/update a Worker, or roll back to a previous version
 
 Guidelines:
 - Be concise. No filler words.
@@ -42,7 +42,7 @@ Guidelines:
 - When listing workers, read them naturally, not as a data dump.`,
           llm: "claude-sonnet-4-5",
           temperature: 0.7,
-          max_tokens: 200,
+          max_tokens: 320,
           tools: [
             {
               type: "webhook",
@@ -143,12 +143,58 @@ Guidelines:
                 },
               },
             },
+            {
+              type: "webhook",
+              name: "get_worker_versions",
+              description:
+                "Read-only: list recent deployable versions of a Worker (version IDs and numbers). Use before rollbacks or to compare deployment history.",
+              api_schema: {
+                url: toolUrl("get_worker_versions"),
+                method: "POST",
+                content_type: "application/json",
+                request_body_schema: {
+                  type: "object",
+                  properties: {
+                    script_name: {
+                      type: "string",
+                      description: "The Worker script name",
+                    },
+                  },
+                  required: ["script_name"],
+                },
+              },
+            },
+            {
+              type: "webhook",
+              name: "get_worker_script",
+              description:
+                "Read-only: download the currently deployed Worker source from Cloudflare for diagnostics. Large scripts are truncated; optional max_chars (default 48000, max 200000).",
+              api_schema: {
+                url: toolUrl("get_worker_script"),
+                method: "POST",
+                content_type: "application/json",
+                request_body_schema: {
+                  type: "object",
+                  properties: {
+                    script_name: {
+                      type: "string",
+                      description: "The Worker script name",
+                    },
+                    max_chars: {
+                      type: "string",
+                      description: "Optional max characters to return (stringified number). Default 48000, max 200000.",
+                    },
+                  },
+                  required: ["script_name"],
+                },
+              },
+            },
           ],
         },
       },
       tts: {
         voice_id: "onwK4e9ZLuTAKqWW03F9",
-        model_id: "eleven_turbo_v2_5",
+        model_id: "eleven_turbo_v2",
         stability: 0.6,
         similarity_boost: 0.8,
         speed: 1.05,
@@ -190,11 +236,13 @@ Guidelines:
   console.log("");
   console.log("Next steps:");
   console.log(
-    `1. Run: wrangler secret put ELEVENLABS_AGENT_ID  (paste: ${data.agent_id})`
+    `1. Run: npx wrangler secret put ELEVENLABS_AGENT_ID  (paste: ${data.agent_id})`
   );
   console.log(
-    `2. Update wrangler.jsonc vars.ELEVENLABS_AGENT_ID to "${data.agent_id}"`
+    "   Do not add ELEVENLABS_AGENT_ID to wrangler.jsonc vars — it conflicts with the secret."
   );
+  console.log("2. For local dev, add ELEVENLABS_AGENT_ID to .dev.vars and run wrangler dev.");
+  console.log("3. npm run deploy (if you changed Worker code).");
 }
 
 createAgent();

@@ -11,6 +11,10 @@ export default {
       return handleSignedUrl(env);
     }
 
+    if (url.pathname === "/api/tool-stream") {
+      return handleToolStream(request, url, env);
+    }
+
     if (url.pathname.startsWith("/api/tool/") && request.method === "POST") {
       return handleToolCall(request, url, env);
     }
@@ -44,12 +48,28 @@ async function handleSignedUrl(env: Env): Promise<Response> {
   });
 }
 
+async function handleToolStream(
+  request: Request,
+  url: URL,
+  env: Env
+): Promise<Response> {
+  const upgradeHeader = request.headers.get("Upgrade")?.toLowerCase();
+  if (upgradeHeader !== "websocket") {
+    return new Response("Expected WebSocket upgrade", { status: 426 });
+  }
+
+  const sessionId = url.searchParams.get("session_id") || "default";
+  const id = env.JARVIS_BRAIN.idFromName(sessionId);
+  const stub = env.JARVIS_BRAIN.get(id);
+  // Use stub.fetch — passing Request through DO RPC (handleWebSocket) is unreliable.
+  return stub.fetch(request);
+}
+
 async function handleToolCall(
   request: Request,
   url: URL,
   env: Env
 ): Promise<Response> {
-  // URL: /api/tool/{tool_name}?session_id={session_id}
   const toolName = url.pathname.replace("/api/tool/", "");
   const sessionId = url.searchParams.get("session_id") || "default";
 
@@ -60,7 +80,6 @@ async function handleToolCall(
     // Empty body is OK for some tools
   }
 
-  // Route to Durable Object
   const id = env.JARVIS_BRAIN.idFromName(sessionId);
   const stub = env.JARVIS_BRAIN.get(id);
   const result = await stub.handleToolCall(toolName, params);

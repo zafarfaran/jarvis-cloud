@@ -3,6 +3,7 @@ import {
   listWorkers,
   deployWorker,
   getAnalytics,
+  getWorkerScriptContent,
   getWorkerVersions,
   rollbackWorker,
   healthCheck,
@@ -142,6 +143,38 @@ describe("getAnalytics", () => {
     const analytics = await getAnalytics(ctx, "my-worker", "1h");
 
     expect(analytics.errorRate).toBe(0);
+  });
+});
+
+describe("getWorkerScriptContent", () => {
+  it("returns raw script text from GET workers/scripts/:name", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () => "export default { async fetch() {} }",
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    const src = await getWorkerScriptContent(ctx, "my-worker");
+
+    expect(src).toContain("export default");
+    expect(mockFetch).toHaveBeenCalledWith(
+      "https://api.cloudflare.com/client/v4/accounts/test-account-id/workers/scripts/my-worker",
+      expect.objectContaining({
+        headers: expect.objectContaining({ Authorization: "Bearer test-token" }),
+      })
+    );
+  });
+
+  it("throws when Cloudflare returns an error status", async () => {
+    const mockFetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 404,
+      text: async () => "not found",
+    });
+    vi.stubGlobal("fetch", mockFetch);
+
+    await expect(getWorkerScriptContent(ctx, "missing")).rejects.toThrow();
   });
 });
 

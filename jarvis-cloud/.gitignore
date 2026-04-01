@@ -1,0 +1,46 @@
+# Local tooling
+.claude/
+
+# Dependencies & build
+node_modules/
+dist/
+*.tsbuildinfo
+
+# Cloudflare Wrangler (cache + local secrets file)
+.wrangler/
+.dev.vars
+
+# Environment & secrets — ignore all variants; keep committed templates (*.example)
+.env
+.env.*
+!.env.example
+!.env.*.example
+
+# Keys & credential files
+*.pem
+*.key
+*.p12
+*.pfx
+*credentials*.json
+secrets.json
+
+# Logs & debug
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+
+# Test / coverage
+coverage/
+.nyc_output/
+
+# OS
+Thumbs.db
+Desktop.ini
+.DS_Store
+
+# Editor (optional local overrides — uncomment if you use them)
+# .idea/
+# *.swp
+# *.swo

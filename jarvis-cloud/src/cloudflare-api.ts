@@ -139,6 +139,22 @@ export async function getAnalytics(
   return { requests, errors, errorRate, subrequests, cpuTimeP50, cpuTimeP99 };
 }
 
+/** Download deployed Worker source (read-only). Large scripts are truncated client-side by the caller. */
+export async function getWorkerScriptContent(
+  ctx: ApiContext,
+  scriptName: string
+): Promise<string> {
+  const url = `${CF_API}/accounts/${ctx.accountId}/workers/scripts/${encodeURIComponent(scriptName)}`;
+  const res = await fetch(url, { headers: headers(ctx.apiToken) });
+  if (!res.ok) {
+    const detail = await res.text();
+    throw new Error(
+      `Failed to fetch worker script (${res.status}): ${detail.slice(0, 240)}`
+    );
+  }
+  return res.text();
+}
+
 export async function getWorkerVersions(
   ctx: ApiContext,
   scriptName: string

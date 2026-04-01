@@ -1,4 +1,11 @@
-node_modules/
-dist/
-.wrangler/
+# Repo root is jarvis-cloud/ — env files here are NOT covered by jarvis-cloud/jarvis-cloud/.gitignore
+
+.env
+.env.*
+!.env.example
+!.env.*.example
 .dev.vars
+
+# Local demo captures often dropped next to the repo
+/Recording*.mp4
+/Screenshot*.png
